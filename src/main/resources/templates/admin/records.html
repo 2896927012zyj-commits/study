@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记录管理 - 后台管理</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .admin-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .admin-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .nav-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        .record-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .record-table th, .record-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .record-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #667eea;
+        }
+        .record-table tr:hover {
+            background: #f8f9fa;
+        }
+        .record-photo {
+            max-width: 100px;
+            max-height: 100px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="admin-header">
+            <div>
+                <h1 style="margin: 0;">📚 学习记录管理</h1>
+                <p style="margin: 5px 0 0 0; opacity: 0.9;">查看和管理学习记录</p>
+            </div>
+            <div>
+                <a href="/admin" style="color: white; text-decoration: none; margin-right: 15px;">返回控制台</a>
+                <a href="/" style="color: white; text-decoration: none; margin-right: 15px;">返回首页</a>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">退出</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="admin-nav">
+            <a href="/admin" class="nav-btn">控制台</a>
+            <a href="/admin/users" class="nav-btn">用户管理</a>
+            <a href="/admin/records" class="nav-btn active">记录管理</a>
+        </div>
+
+        <!-- 筛选表单 -->
+        <div class="card">
+            <h2>筛选记录</h2>
+            <form method="get" action="/admin/records">
+                <div class="filter-group">
+                    <div class="form-group" th:if="${isAdmin}">
+                        <label for="userId">用户：</label>
+                        <select id="userId" name="userId">
+                            <option value="">所有用户</option>
+                            <option th:each="user : ${users}" 
+                                    th:value="${user.id}" 
+                                    th:text="${user.username}"
+                                    th:selected="${selectedUserId != null and selectedUserId == user.id}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject">科目：</label>
+                        <input type="text" id="subject" name="subject" th:value="${param.subject}">
+                    </div>
+                    <div class="form-group">
+                        <label for="start_date">开始日期：</label>
+                        <input type="date" id="start_date" name="start_date" th:value="${param.start_date}">
+                    </div>
+                    <div class="form-group">
+                        <label for="end_date">结束日期：</label>
+                        <input type="date" id="end_date" name="end_date" th:value="${param.end_date}">
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">筛选</button>
+                        <a href="/admin/records" class="btn btn-secondary">重置</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 记录列表 -->
+        <div class="card">
+            <h2>学习记录列表</h2>
+            <table class="record-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>科目</th>
+                        <th>时长（小时）</th>
+                        <th>日期</th>
+                        <th>备注</th>
+                        <th>照片</th>
+                        <th>用户</th>
+                        <th>创建时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${records.isEmpty()}">
+                        <td colspan="8" style="text-align: center; color: #999; padding: 20px;">暂无记录</td>
+                    </tr>
+                    <tr th:each="record : ${records}">
+                        <td th:text="${record.id}"></td>
+                        <td th:text="${record.subject}"></td>
+                        <td th:text="${record.duration}"></td>
+                        <td th:text="${record.date}"></td>
+                        <td th:text="${record.notes}"></td>
+                        <td>
+                            <img th:if="${record.photoPath}" 
+                                 th:src="${record.photoPath}" 
+                                 class="record-photo" 
+                                 alt="照片">
+                            <span th:unless="${record.photoPath}">-</span>
+                        </td>
+                        <td>
+                            <span th:if="${record.userId != null}">
+                                <span th:if="${users != null and not users.isEmpty()}">
+                                    <span th:each="user : ${users}">
+                                        <span th:if="${user.id == record.userId}" th:text="${user.username}"></span>
+                                    </span>
+                                </span>
+                                <span th:if="${users == null or users.isEmpty()}" th:text="'ID: ' + ${record.userId}"></span>
+                            </span>
+                            <span th:if="${record.userId == null}">-</span>
+                        </td>
+                        <td>
+                            <span th:if="${record.createdAt != null}">
+                                <span th:text="${#strings.substring(record.createdAt, 0, 19)}"></span>
+                            </span>
+                            <span th:if="${record.createdAt == null}">-</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
+

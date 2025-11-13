@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: study-progress-manager
+    env: java
+    buildCommand: mvn clean package -DskipTests
+    startCommand: java -jar target/study-progress-manager-1.0.0.jar
+    envVars:
+      - key: JAVA_VERSION
+        value: 1.8
+      - key: PORT
+        value: 8080
+

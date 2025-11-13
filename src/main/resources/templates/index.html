@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学习进度记账管理系统</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1>📚 学习进度记账管理系统</h1>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <span style="color: white; font-size: 0.9em;" sec:authentication="name"></span>
+                    <span sec:authorize="hasRole('ADMIN')">
+                        <a href="/admin" style="color: white; text-decoration: none; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 5px; font-size: 0.9em;">后台管理</a>
+                    </span>
+                    <form th:action="@{/logout}" method="post" style="margin: 0;">
+                        <button type="submit" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 0.9em;">退出</button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- 添加记录表单 -->
+            <section class="card">
+                <h2>添加学习记录</h2>
+                <form id="recordForm">
+                    <div class="form-group">
+                        <label for="subject">科目：</label>
+                        <input type="text" id="subject" name="subject" required placeholder="例如：数学、英语、编程">
+                    </div>
+                    <div class="form-group">
+                        <label for="duration">学习时长（小时）：</label>
+                        <input type="number" id="duration" name="duration" step="0.1" min="0.1" required placeholder="例如：2.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="date">学习日期：</label>
+                        <input type="date" id="date" name="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">备注：</label>
+                        <textarea id="notes" name="notes" rows="3" placeholder="可选：记录学习内容、心得等"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="photo">照片（可选）：</label>
+                        <input type="file" id="photo" name="photo" accept="image/*">
+                        <div id="photoPreview" style="margin-top: 10px; display: none;">
+                            <img id="previewImg" src="" alt="预览" style="max-width: 200px; max-height: 200px; border-radius: 8px;">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">添加记录</button>
+                </form>
+            </section>
+
+            <!-- 统计信息 -->
+            <section class="card">
+                <h2>学习统计</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalDuration">0</div>
+                        <div class="stat-label">总学习时长（小时）</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalCount">0</div>
+                        <div class="stat-label">总记录数</div>
+                    </div>
+                </div>
+                <div class="subject-stats" id="subjectStats"></div>
+            </section>
+
+            <!-- 筛选和搜索 -->
+            <section class="card">
+                <h2>筛选记录</h2>
+                <div class="filter-group">
+                    <div class="form-group">
+                        <label for="filterSubject">科目：</label>
+                        <select id="filterSubject">
+                            <option value="">全部科目</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="filterStartDate">开始日期：</label>
+                        <input type="date" id="filterStartDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="filterEndDate">结束日期：</label>
+                        <input type="date" id="filterEndDate">
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="filterRecords()">筛选</button>
+                    <button type="button" class="btn btn-secondary" onclick="resetFilter()">重置</button>
+                </div>
+            </section>
+
+            <!-- 记录列表 -->
+            <section class="card">
+                <h2>学习记录列表</h2>
+                <div id="recordsList" class="records-list"></div>
+            </section>
+        </div>
+    </div>
+
+    <!-- 预览记录模态框 -->
+    <div id="previewModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close" onclick="closePreviewModal()">&times;</span>
+            <h2>记录详情</h2>
+            <div id="previewContent" style="padding: 20px 0;">
+                <!-- 预览内容将通过JavaScript填充 -->
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button type="button" class="btn btn-secondary" onclick="closePreviewModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑记录模态框（仅管理员可见） -->
+    <div id="editModal" class="modal" th:if="${isAdmin}">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2>编辑记录</h2>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label for="editSubject">科目：</label>
+                    <input type="text" id="editSubject" required>
+                </div>
+                <div class="form-group">
+                    <label for="editDuration">学习时长（小时）：</label>
+                    <input type="number" id="editDuration" step="0.1" min="0.1" required>
+                </div>
+                <div class="form-group">
+                    <label for="editDate">学习日期：</label>
+                    <input type="date" id="editDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="editNotes">备注：</label>
+                    <textarea id="editNotes" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editPhoto">照片（可选）：</label>
+                    <input type="file" id="editPhoto" name="editPhoto" accept="image/*">
+                    <div id="editPhotoPreview" style="margin-top: 10px;"></div>
+                </div>
+                <button type="submit" class="btn btn-primary">保存</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 将isAdmin信息传递给JavaScript
+        window.userIsAdmin = [[${isAdmin}]];
+    </script>
+    <script src="/script.js"></script>
+</body>
+</html>
+

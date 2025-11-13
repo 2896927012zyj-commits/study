@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 后台管理</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .admin-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .admin-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .nav-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        .user-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .user-table th, .user-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .user-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #667eea;
+        }
+        .user-table tr:hover {
+            background: #f8f9fa;
+        }
+        .role-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        .role-admin {
+            background: #dc3545;
+            color: white;
+        }
+        .role-user {
+            background: #28a745;
+            color: white;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="admin-header">
+            <div>
+                <h1 style="margin: 0;">👥 用户管理</h1>
+                <p style="margin: 5px 0 0 0; opacity: 0.9;">管理系统用户</p>
+            </div>
+            <div>
+                <a href="/admin" style="color: white; text-decoration: none; margin-right: 15px;">返回控制台</a>
+                <a href="/" style="color: white; text-decoration: none; margin-right: 15px;">返回首页</a>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">退出</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="admin-nav">
+            <a href="/admin" class="nav-btn">控制台</a>
+            <a href="/admin/users" class="nav-btn active">用户管理</a>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success" style="background: #d4edda; color: #155724; padding: 12px; border-radius: 8px; margin-bottom: 20px;" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px; margin-bottom: 20px;" th:text="${error}"></div>
+
+        <!-- 添加用户表单 -->
+        <div class="card">
+            <h2>添加新用户</h2>
+            <form th:action="@{/admin/users/create}" method="post">
+                <div class="filter-group">
+                    <div class="form-group">
+                        <label for="newUsername">用户名：</label>
+                        <input type="text" id="newUsername" name="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newEmail">邮箱：</label>
+                        <input type="email" id="newEmail" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">密码：</label>
+                        <input type="password" id="newPassword" name="password" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label for="newRole">角色：</label>
+                        <select id="newRole" name="role" required>
+                            <option value="USER">普通用户</option>
+                            <option value="ADMIN">管理员</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">创建用户</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 用户列表 -->
+        <div class="card">
+            <h2>用户列表</h2>
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="user : ${users}">
+                        <td th:text="${user.id}"></td>
+                        <td th:text="${user.username}"></td>
+                        <td th:text="${user.email}"></td>
+                        <td>
+                            <span class="role-badge" th:classappend="${user.role == 'ADMIN' ? 'role-admin' : 'role-user'}" th:text="${user.role}"></span>
+                        </td>
+                        <td th:text="${user.createdAt}"></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-edit btn-small" 
+                                        th:attr="data-id=${user.id}, data-username=${user.username}, data-email=${user.email}, data-role=${user.role}"
+                                        onclick="openEditModalFromButton(this)">编辑</button>
+                                <button class="btn btn-danger btn-small" 
+                                        th:attr="data-id=${user.id}, data-username=${user.username}"
+                                        onclick="deleteUserFromButton(this)">删除</button>
+                                <button class="btn btn-secondary btn-small" 
+                                        th:attr="data-id=${user.id}, data-username=${user.username}"
+                                        onclick="openResetPasswordModalFromButton(this)">重置密码</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 编辑用户模态框 -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2>编辑用户</h2>
+            <form id="editForm" th:action="@{/admin/users/update}" method="post">
+                <input type="hidden" id="editId" name="id">
+                <div class="form-group">
+                    <label for="editUsername">用户名：</label>
+                    <input type="text" id="editUsername" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="editEmail">邮箱：</label>
+                    <input type="email" id="editEmail" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="editRole">角色：</label>
+                    <select id="editRole" name="role" required>
+                        <option value="USER">普通用户</option>
+                        <option value="ADMIN">管理员</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">保存</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 重置密码模态框 -->
+    <div id="resetPasswordModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeResetPasswordModal()">&times;</span>
+            <h2>重置密码</h2>
+            <form id="resetPasswordForm" th:action="@{/admin/users/reset-password}" method="post">
+                <input type="hidden" id="resetPasswordId" name="id">
+                <div class="form-group">
+                    <label id="resetPasswordUsernameLabel"></label>
+                    <input type="password" id="resetPasswordNewPassword" name="newPassword" required minlength="6" placeholder="输入新密码">
+                </div>
+                <button type="submit" class="btn btn-primary">重置密码</button>
+                <button type="button" class="btn btn-secondary" onclick="closeResetPasswordModal()">取消</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditModalFromButton(button) {
+            const id = button.getAttribute('data-id');
+            const username = button.getAttribute('data-username');
+            const email = button.getAttribute('data-email');
+            const role = button.getAttribute('data-role');
+            openEditModal(id, username, email, role);
+        }
+
+        function openEditModal(id, username, email, role) {
+            document.getElementById('editId').value = id;
+            document.getElementById('editUsername').value = username;
+            document.getElementById('editEmail').value = email;
+            document.getElementById('editRole').value = role;
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        function openResetPasswordModalFromButton(button) {
+            const id = button.getAttribute('data-id');
+            const username = button.getAttribute('data-username');
+            openResetPasswordModal(id, username);
+        }
+
+        function openResetPasswordModal(id, username) {
+            document.getElementById('resetPasswordId').value = id;
+            document.getElementById('resetPasswordUsernameLabel').textContent = '为 ' + username + ' 设置新密码：';
+            document.getElementById('resetPasswordNewPassword').value = '';
+            document.getElementById('resetPasswordModal').style.display = 'block';
+        }
+
+        function closeResetPasswordModal() {
+            document.getElementById('resetPasswordModal').style.display = 'none';
+        }
+
+        function deleteUserFromButton(button) {
+            const id = button.getAttribute('data-id');
+            const username = button.getAttribute('data-username');
+            deleteUser(id, username);
+        }
+
+        function deleteUser(id, username) {
+            if (confirm('确定要删除用户 "' + username + '" 吗？此操作不可恢复！')) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/admin/users/delete';
+                
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'id';
+                input.value = id;
+                form.appendChild(input);
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        window.onclick = function(event) {
+            const editModal = document.getElementById('editModal');
+            const resetModal = document.getElementById('resetPasswordModal');
+            if (event.target === editModal) {
+                closeEditModal();
+            }
+            if (event.target === resetModal) {
+                closeResetPasswordModal();
+            }
+        }
+    </script>
+</body>
+</html>
+

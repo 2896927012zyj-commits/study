@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台管理 - 学习进度管理系统</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .admin-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .admin-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .nav-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="admin-header">
+            <div>
+                <h1 style="margin: 0;">🔧 后台管理系统</h1>
+                <p style="margin: 5px 0 0 0; opacity: 0.9;">欢迎，<span sec:authentication="name"></span></p>
+            </div>
+            <div>
+                <a href="/" style="color: white; text-decoration: none; margin-right: 15px;">返回首页</a>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" class="logout-btn">退出登录</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="admin-nav">
+            <a href="/admin" class="nav-btn active">控制台</a>
+            <a href="/admin/users" class="nav-btn">用户管理</a>
+            <a href="/admin/records" class="nav-btn">记录管理</a>
+        </div>
+
+        <div class="card">
+            <h2>系统概览</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalUsers">-</div>
+                    <div class="stat-label">总用户数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalRecords">-</div>
+                    <div class="stat-label">总学习记录</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalDuration">-</div>
+                    <div class="stat-label">总学习时长（小时）</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>快速操作</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <a href="/admin/users" class="btn btn-primary" style="text-decoration: none; text-align: center; display: block;">用户管理</a>
+                <a href="/admin/records" class="btn btn-primary" style="text-decoration: none; text-align: center; display: block;">记录管理</a>
+                <a href="/" class="btn btn-secondary" style="text-decoration: none; text-align: center; display: block;">返回首页</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 加载统计数据
+        fetch('/api/statistics')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('totalRecords').textContent = data.totalCount || 0;
+                document.getElementById('totalDuration').textContent = (data.totalDuration || 0).toFixed(2);
+            });
+
+        fetch('/api/admin/users/count')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('totalUsers').textContent = data.count || 0;
+            })
+            .catch(() => {
+                document.getElementById('totalUsers').textContent = '-';
+            });
+    </script>
+</body>
+</html>
+
